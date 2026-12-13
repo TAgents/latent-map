@@ -3,19 +3,68 @@
 Runs Inkling 2 Mini on this Mac for any app that speaks the standard chat API, records
 what the model's loop did for every request, and shows any request in a local page.
 
-## Start
+## Start from a fresh checkout
 
-    ./run.sh
+Use an Apple Silicon Mac with 32 GB of unified memory, macOS 14 or newer,
+native arm64 Python 3.12, and Git (Xcode Command Line Tools). The original
+experiments used a 32 GB M5 on macOS 27. Allow at least 30 GB of free disk for
+the roughly 20 GB model, dependencies and temporary map build files. Close
+memory-heavy apps and stop other copies of the model before the first build.
 
-Loading the model takes about a minute. Then:
+From the repository root:
 
-- **Inspector and chat:** open http://127.0.0.1:8765
-- **For a chat app or coding tool:** base URL `http://127.0.0.1:8765/v1`, model `default_model`,
-  any text as the API key. Thinking arrives in the `reasoning` field, tool calls in the standard form.
-  `reasoning_effort` accepts `none`, `minimal`, `low`, `medium`, `high`.
+```sh
+./server/setup.sh
+./server/run.sh
+```
 
-Only one copy of the model fits in 32GB, so stop the old prototype (`prototype/`) first.
-Requests are served one at a time; a second request waits.
+Setup installs the locked dependencies into `server/.venv`, downloads the
+[same Inkling 2 Mini snapshot used in the capture study](https://huggingface.co/thinkingmachines/Inkling-2-Mini/tree/b85c3cfa615fc413cc9af3379f491b963f3b586a)
+into the standard Hugging Face cache, and builds the runtime map from the
+checked-in v1 corpus. The first setup is not instant: besides downloading the
+model, it collects states from 120 examples and fits a projection. It keeps
+the completed map under `server/.cache` and leaves the research files alone.
+Rerunning setup reuses the cached model and a completed map. The rebuilt map
+has numbered areas, not the names from the published research map. Map
+positions can vary with the numerical stack; this is not a byte-for-byte
+reproduction of the historical map.
+
+After setup, the server runs offline. Use the same Hugging Face cache
+(`HF_HOME` / `HF_HUB_CACHE`, if set) for setup and run. Loading the model takes
+about a minute on the original test Mac. When it is ready:
+
+- **Inspector and chat:** open <http://127.0.0.1:8765>.
+- **For a chat app or coding tool:** base URL `http://127.0.0.1:8765/v1`, model
+  `default_model`, any text as the API key. Thinking arrives in the `reasoning`
+  field, tool calls in the standard form. `reasoning_effort` accepts `none`,
+  `minimal`, `low`, `medium`, `high`.
+
+Existing research checkouts can still use `spike/.venv` and a previously built
+map. Use `--model PATH` and, if needed, `--map-tag TAG` together with the matching
+research map when deliberately running a different checkpoint.
+
+### First trace: three passes on one answer
+
+For a disposable test database, start the server with
+`./server/run.sh --db "$(mktemp -d)/first-run.db"` instead of the plain run
+command. The inspector needs text recording for this example; only send the
+synthetic prompt. To opt out of recording text for your own sessions, use
+`--no-text` (see below).
+
+In a second terminal at the repository root, send the sample at temperature 0:
+
+```sh
+curl --fail-with-body http://127.0.0.1:8765/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  --data-binary @server/examples/first-run.json
+```
+
+The expected answer is **Paris**. Open the newest request in the inspector,
+select **Compute for this request**, and click the answer word. The smoke
+check passes when the word has **three pass rows** and its pass-3 top
+prediction matches the token written. Passes 1 and 2 may or may not differ
+from pass 3. The table is a readout of token predictions, not the model's
+reasoning.
 
 ## Using it from opencode
 

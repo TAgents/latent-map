@@ -312,7 +312,7 @@ def main(argv=None) -> None:
     p = argparse.ArgumentParser(description="Latent Map local server")
     p.add_argument("--host", default=HOST, help=argparse.SUPPRESS)
     p.add_argument("--port", type=int, default=8765)
-    p.add_argument("--model", default="thinkingmachines/Inkling-2-Mini")
+    p.add_argument("--model", help="Override the model snapshot (for research checkouts)")
     p.add_argument("--db", default="~/.latent-map/requests.db")
     p.add_argument("--no-text", action="store_true", help="store numbers only, never prompt or reply text")
     p.add_argument("--retention-days", type=float, default=5)
@@ -323,6 +323,21 @@ def main(argv=None) -> None:
     check_args(args)
 
     os.environ["HF_HUB_OFFLINE"] = "1"  # the model is on disk; nothing is fetched or checked online
+    from lmserver.reference import REFERENCE_DIR, map_ready, model_snapshot
+
+    use_reference = args.model is None and args.map_tag == "v1" and map_ready(REFERENCE_DIR)
+    bundle = REFERENCE_DIR if use_reference else ROOT / "basemap" / f"bundle_{args.map_tag}"
+    norms = (REFERENCE_DIR / "norms_v1.json" if use_reference
+             else ROOT / "prototype" / f"norms_{args.map_tag}.json")
+    if not (bundle / "block2.npz").is_file():
+        raise SystemExit("Map projection is missing. Run ./server/setup.sh for the default reference "
+                         "map, or build the selected research map before starting the server.")
+    if args.model is None:
+        try:
+            args.model = str(model_snapshot())
+        except (OSError, ValueError) as err:
+            raise SystemExit("The pinned model snapshot is not cached. Run ./server/setup.sh.") from err
+
     import mlx_lm.server as S
     from livemap.live import LiveMap
 
@@ -332,8 +347,7 @@ def main(argv=None) -> None:
     recorder = open_recorder(db, keep_text=not args.no_text, retention_days=args.retention_days)
     recorder.purge()
 
-    bundle = ROOT / "basemap" / f"bundle_{args.map_tag}"
-    live = LiveMap.load(bundle, ROOT / "prototype" / f"norms_{args.map_tag}.json")
+    live = LiveMap.load(bundle, norms)
     ctx = Ctx(
         recorder=recorder,
         map_payload=map_payload(bundle, live.norms, args.map_tag),

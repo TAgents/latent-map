@@ -17,7 +17,21 @@ listens on 127.0.0.1 only.
 tool through the standard chat API, records per-pass states for every request, and shows any
 request afterwards in a local page. See [server/README.md](server/README.md) to run it.
 
-It needs an Apple silicon Mac with 32GB of memory and about 20GB of disk for the weights.
+### Quickstart
+
+From a fresh checkout on an Apple Silicon Mac with 32 GB of memory, native
+Python 3.12, Git, and at least 30 GB of free disk:
+
+```sh
+./server/setup.sh
+./server/run.sh
+```
+
+Setup downloads the pinned model and builds a local reference projection.
+Open <http://127.0.0.1:8765> and follow the
+[first trace](server/README.md#first-trace-three-passes-on-one-answer) to see
+the three pass readouts. Runs are local but text is stored by default; use
+`--no-text` when you don't want to retain it.
 
 ## What is in this repository
 

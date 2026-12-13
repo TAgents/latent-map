@@ -1,15 +1,15 @@
 # Latent Map
 
-Run Thinking Machines' Inkling 2 Mini on a Mac and see what happened inside its loop.
+A local research inspector for [Thinking Machines' Inkling 2 Mini](https://thinkingmachines.ai/model-card/inkling-2-mini/) on Apple Silicon.
 
-Inkling 2 Mini runs its middle layers three times for every word. Latent Map records the
-model's state after each of those passes and shows it next to the text, for two purposes:
+Inkling 2 Mini runs its middle layers three times during token generation.
+Latent Map shows where each generated token's state lands on a learned map
+after each pass, and compares the token predictions read out from those states.
+The first two readouts are diagnostic views, not the model's reasoning.
+The experiments did not establish hidden-goal detection.
 
-- **Guide:** use the model better.
-- **Guard:** see knowledge and goals inside the loop passes that the written text does not show.
-
-Everything runs locally. Prompts, replies and states never leave the machine, and the server
-listens on 127.0.0.1 only.
+Setup downloads the model. Once running, the inspector works offline, listens
+only on `127.0.0.1`, and stores its traces locally.
 
 ## What works today
 

@@ -4,8 +4,8 @@ every token position for each loop pass.
 Run: PYTHONPATH=../spike ../spike/.venv/bin/python collect_states.py [tag]
 """
 
+import argparse
 import json
-import sys
 
 import mlx.core as mx
 import numpy as np
@@ -19,8 +19,12 @@ ANSWER_MARK = "<|content_text|>"
 
 
 def main() -> None:
-    where = paths(sys.argv[1] if len(sys.argv) > 1 else "v1")
-    model, tokenizer = load_model()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("tag", nargs="?", default="v1")
+    parser.add_argument("--model", help="Use a local, pinned model snapshot")
+    args = parser.parse_args()
+    where = paths(args.tag)
+    model, tokenizer = load_model(args.model) if args.model else load_model()
     rows = [json.loads(line) for line in where["corpus"].open()]
     records = []
     with capturing(model, all_positions=True, max_records=1) as cap:

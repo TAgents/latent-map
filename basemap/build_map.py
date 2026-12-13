@@ -11,8 +11,8 @@ Run: ../spike/.venv/bin/python build_map.py [tag] [states_tag]
 Running this resets area names; run name_areas.py afterwards.
 """
 
+import argparse
 import json
-import sys
 from collections import Counter
 
 import numpy as np
@@ -26,8 +26,13 @@ SCALE_PASSES = {"block2": False, "block3": True}
 
 
 def main() -> None:
-    tag = sys.argv[1] if len(sys.argv) > 1 else "v1"
-    source = paths(sys.argv[2] if len(sys.argv) > 2 else tag)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("tag", nargs="?", default="v1")
+    parser.add_argument("states_tag", nargs="?")
+    parser.add_argument("--block", choices=SCALE_PASSES, help="Only fit the specified block")
+    args = parser.parse_args()
+    tag = args.tag
+    source = paths(args.states_tag or tag)
     bundle = paths(tag)["bundle"]
     bundle.mkdir(exist_ok=True)
     states = np.load(source["states"])
@@ -36,7 +41,7 @@ def main() -> None:
     pick = lambda key: [v for v, u in zip(lists[key], use) if u]
     tokens, forms, topics, phases = pick("token"), pick("form"), pick("topic"), pick("phase")
     answer = np.array(phases) == "answer"
-    for block in ("block2", "block3"):
+    for block in (args.block,) if args.block else SCALE_PASSES:
         x = states[block]
         m = fit_map(x[use], scale_passes=SCALE_PASSES[block])
         cell = place(m, x)

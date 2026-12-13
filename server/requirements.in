@@ -1,0 +1,7 @@
+# Latent Map server runtime, Apple Silicon / Python 3.12.
+mlx==0.32.4
+mlx-lm @ git+https://github.com/jundot/mlx-lm@e2b5bbd3bd9d186dea895e60802aa765e70b9d93
+numpy
+huggingface-hub
+scikit-learn
+umap-learn
